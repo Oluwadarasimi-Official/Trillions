@@ -40,7 +40,7 @@
         "origin": false
       },
       "eas": {
-        "projectId": "8cfd8689-a64a-43f5-8ef3-7bfaaae78530"
+        "projectId": "367ef235-f2f4-4174-ba5b-3d1b3e482aa5"
       }
     },
     "icon": "./assets/icon.png",
@@ -49,6 +49,6 @@
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
-    "owner": "linuxbod"
+    "owner": "oluwadarasimi-official"
   }
 }
