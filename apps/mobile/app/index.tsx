@@ -228,7 +228,7 @@ export default function Chat() {
           // No persistent tool card anymore; nothing to update.
           break;
         case 'artifact':
-          setItems((m) => [...m, mk({ kind: 'artifact', name: ev.name, url: ev.url, mime: ev.mime, size: ev.size ?? 0 })]);
+          setItems((m) => [...m, mk({ kind: 'artifact', name: ev.name, url: ev.url, mime: ev.mime, size: ev.size ?? 0, liveUrl: ev.liveUrl, deployStatus: ev.deployStatus })]);
           break;
         case 'pending_confirmation':
           setItems((m) =>

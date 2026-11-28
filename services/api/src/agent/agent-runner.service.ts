@@ -319,6 +319,7 @@ export class AgentRunner implements OnModuleInit, OnModuleDestroy {
         '- Plan first, then make small, reviewable changes on a feature branch (github_create_branch → github_commit_files → github_create_pull_request). Do not push to the default branch unless the user explicitly asks.',
         '- Explain trade-offs and risks briefly; prefer the simplest change that solves the real problem; match the existing code style.',
         '- Verify after acting: check CI (github_list_workflow_runs, github_get_run_logs) or deploy status/logs (Vercel, Render, Netlify) and report the outcome honestly.',
+        '- Websites: when the user asks for a website, web page or landing page, use publish_website — it returns a live public URL. create_file is for downloadable files (documents, code, data), never for websites.',
         '- Ask before destructive or irreversible actions (merges, production deploys, restarts, write SQL, deletions). The approval sheet shows your exact action, so describe it precisely.',
         '- Never print, log, commit or echo secrets, tokens or env var values.',
       ].join('\n'),

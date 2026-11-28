@@ -28,6 +28,17 @@ services:
         sync: false
       - key: GEMINI_API_KEYS
         sync: false
+      # GitHub → Vercel preview pipeline (publish_website): a server-side PAT
+      # with `repo` scope. Never commit a value here; set it in the dashboard.
+      - key: PREVIEW_GITHUB_TOKEN
+        sync: false
+      # Dedicated public repo for generated sites + the Vercel project domain
+      # it deploys to. Defaults match the one-time dashboard setup in
+      # docs/preview-pipeline.md; override in the dashboard if they differ.
+      - key: PREVIEW_SITES_REPO
+        value: "Oluwadarasimi-Official/trillion-sites"
+      - key: PREVIEW_SITES_DOMAIN
+        value: "trillion-sites.vercel.app"
       - key: CONNECTOR_ENC_KEY
         sync: false
       - key: GITHUB_CLIENT_ID

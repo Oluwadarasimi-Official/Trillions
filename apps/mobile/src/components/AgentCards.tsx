@@ -73,22 +73,25 @@ export function ToolCard({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }
 }
 
 /**
- * Artifact card. HTML artifacts open in an in-app WebView viewer (never in the
- * external browser, and the raw storage URL is never shown as text — the old
- * Linking.openURL path sent users to a Supabase storage URL that looked like
- * the Supabase dashboard). Other files open in the in-app browser. The viewer
- * has a Download button that saves the file and opens the share sheet.
+ * Artifact card. Prefers the live Vercel URL when the agent published a
+ * website (liveUrl): HTML opens in an in-app WebView viewer — never in the
+ * external browser, and the raw storage URL is never shown as text. Without
+ * a live URL, HTML falls back to the same viewer over the signed URL (the
+ * file is still downloadable). Other files open in the in-app browser. The
+ * viewer has a Download button that saves the file and opens the share sheet.
  */
 export function ArtifactCard({ item }: { item: Extract<ChatItem, { kind: 'artifact' }> }) {
   const ext = item.name.split('.').pop()?.toUpperCase() ?? 'FILE';
   const isHtml = /\.html?$/i.test(item.name) || item.mime.startsWith('text/html');
+  // Live published URL wins; the signed URL is only the download fallback.
+  const viewUrl = item.liveUrl ?? item.url;
   const [viewerOpen, setViewerOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const open = () => {
-    if (!item.url) return;
+    if (!viewUrl) return;
     if (isHtml) setViewerOpen(true);
-    else WebBrowser.openBrowserAsync(item.url).catch(() => {});
+    else WebBrowser.openBrowserAsync(viewUrl).catch(() => {});
   };
 
   const download = async () => {
@@ -109,13 +112,15 @@ export function ArtifactCard({ item }: { item: Extract<ChatItem, { kind: 'artifa
     }
   };
 
+  const badge = item.liveUrl ? (item.deployStatus === 'deploying' ? 'Deploying…' : 'Live') : null;
+
   return (
     <>
       <Pressable style={({ pressed }) => [s.card, s.artifact, pressed && s.pressed]} onPress={open}>
         <View style={s.fileIcon}><Text style={s.fileExt}>{ext.slice(0, 4)}</Text></View>
         <View style={s.flex}>
           <Text style={s.label} numberOfLines={1}>{item.name}</Text>
-          <Text style={s.meta}>{(item.size / 1024).toFixed(1)} KB{isHtml ? ' · Tap to preview' : ''}</Text>
+          <Text style={s.meta}>{(item.size / 1024).toFixed(1)} KB{isHtml ? ' · Tap to preview' : ''}{badge ? ` · ${badge}` : ''}</Text>
         </View>
         <Ionicons name={isHtml ? 'eye-outline' : 'open-outline'} size={17} color={colors.accentDark} />
       </Pressable>
@@ -131,7 +136,7 @@ export function ArtifactCard({ item }: { item: Extract<ChatItem, { kind: 'artifa
               <Text style={s.downloadText}>Download</Text>
             </Pressable>
           </View>
-          <WebView source={{ uri: item.url }} style={s.viewerWeb} originWhitelist={['https://*']} />
+          <WebView source={{ uri: viewUrl }} style={s.viewerWeb} originWhitelist={['https://*']} />
         </SafeAreaView>
       </Modal>
     </>

@@ -79,7 +79,7 @@ export type AgentEvent = { seq?: number; depth?: number } & (
   | { type: 'tool_result'; id: string; name: string; ok: boolean; summary: string }
   | { type: 'pending_confirmation'; id: string; tool: string; args: Record<string, unknown>; summary: string }
   | { type: 'confirmation_resolved'; id: string; approved: boolean }
-  | { type: 'artifact'; name: string; url: string; mime: string; size: number; path: string }
+  | { type: 'artifact'; name: string; url: string; mime: string; size: number; path: string; liveUrl?: string; deployStatus?: 'live' | 'deploying' }
   /** Ask the user to paste a token into a secure card (never into the chat). Carries no secrets. */
   | {
       type: 'connect_request';
