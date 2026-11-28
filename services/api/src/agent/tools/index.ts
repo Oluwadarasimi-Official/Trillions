@@ -4,6 +4,7 @@ import { requestConnection } from './connect';
 import { githubTools } from './github';
 import { googleTools } from './google';
 import { netlifyTools } from './netlify';
+import { publishWebsite } from './publish';
 import { renderTools } from './render';
 import { supabaseTools } from './supabase';
 import { ToolDef } from './types';
@@ -11,7 +12,7 @@ import { vercelTools } from './vercel';
 import { fetchUrl, webSearch } from './web';
 
 export const ALL_TOOLS: ToolDef[] = [
-  getTime, remember, recall, forget, fetchUrl, webSearch, createFile, spawnSubtask,
+  getTime, remember, recall, forget, fetchUrl, webSearch, createFile, publishWebsite, spawnSubtask,
   scheduleTask, listScheduledTasks, cancelScheduledTask, runCode, requestConnection, showSummary, reactToMessage,
   ...githubTools, ...vercelTools, ...renderTools, ...supabaseTools, ...netlifyTools, ...googleTools,
 ];
