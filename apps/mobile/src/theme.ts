@@ -30,7 +30,7 @@ export const colors = {
   brandDeep: '#062A1E',
 } as const;
 
-export const radius = { sm: 12, md: 16, lg: 22, xl: 26, card: 22, bubble: 22, pill: 999 } as const;
+export const radius = { sm: 12, md: 16, lg: 26, xl: 28, card: 26, bubble: 26, pill: 999 } as const;
 export const space = (n: number) => n * 8;
 
 export const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });

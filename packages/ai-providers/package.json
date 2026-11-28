@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "@trillion/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5"
   }
 }

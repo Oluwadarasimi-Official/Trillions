@@ -1,11 +1,12 @@
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Constants from 'expo-constants';
 import { BackHeader } from '../../src/components/TopBar';
 import { GlassBackdrop } from '../../src/components/Glass';
 import { Row, Section } from '../../src/components/SettingsUI';
+import { FeedbackSheet } from '../../src/components/FeedbackSheet';
 import { signOutGoogle } from '../../src/lib/google';
 import { userInfo, useSession } from '../../src/lib/session';
 import { supabase } from '../../src/lib/supabase';
@@ -14,7 +15,7 @@ import { colors, space } from '../../src/theme';
 export default function Settings() {
   const { session } = useSession();
   const u = userInfo(session?.user);
-  const isEmailUser = u.providers.includes('email');
+  const [feedback, setFeedback] = useState(false);
 
   const signOut = () =>
     Alert.alert('Sign out?', 'You can sign back in anytime.', [
@@ -47,20 +48,20 @@ export default function Settings() {
               </Pressable>
             </View>
             <View style={s.planDivider} />
-            <Row label="Usage and plan" onPress={() => Alert.alert('Usage and plan', 'You are on the free plan.')} last />
+            <Row label="Usage and plan" onPress={() => router.push('/settings/usage')} last />
           </View>
 
           <Section>
             <Row icon="person-outline" label="Profile" onPress={() => router.push('/settings/profile')} />
             <Row icon="time-outline" label="Scheduled Tasks" onPress={() => router.push('/settings/schedules')} />
-            <Row icon="sparkles-outline" label="What TRILLION knows" onPress={() => router.push('/settings/memory')} />
-            <Row icon="link-outline" label="Accounts" onPress={() => router.push('/connections')} last />
+            <Row icon="link-outline" label="Accounts" onPress={() => router.push('/connections')} />
+            <Row icon="sparkles-outline" label="What TRILLION knows" onPress={() => router.push('/settings/memory')} last />
           </Section>
 
           <Section>
-            {isEmailUser && <Row icon="shield-outline" label="Security" onPress={() => router.push('/settings/security')} />}
+            <Row icon="shield-outline" label="Security" onPress={() => router.push('/settings/security')} />
             <Row icon="settings-outline" label="System Preferences" onPress={() => router.push('/settings/preferences')} />
-            <Row icon="chatbox-outline" label="Submit Feedback" onPress={() => Linking.openURL('mailto:trillionapp.official@gmail.com?subject=TRILLION%20feedback').catch(() => {})} />
+            <Row icon="chatbox-outline" label="Submit Feedback" onPress={() => setFeedback(true)} />
             <Row icon="information-circle-outline" label="About" onPress={() => router.push('/settings/about')} last />
           </Section>
 
@@ -73,8 +74,8 @@ export default function Settings() {
             <Ionicons name="search" size={18} color={colors.textMuted} />
             <Text style={s.searchText}>Search</Text>
           </Pressable>
-          <Text style={s.version}>v{Constants.expoConfig?.version ?? ''}</Text>
         </ScrollView>
+        <FeedbackSheet visible={feedback} onClose={() => setFeedback(false)} />
       </SafeAreaView>
     </GlassBackdrop>
   );
@@ -97,5 +98,4 @@ const s = StyleSheet.create({
   signOutText: { fontSize: 15.5, fontWeight: '500', color: colors.text },
   search: { flexDirection: 'row', alignItems: 'center', gap: space(1), height: 50, marginTop: space(2.5), paddingHorizontal: space(2), borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.6)', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.glassLine },
   searchText: { fontSize: 15, color: colors.textMuted },
-  version: { textAlign: 'center', fontSize: 12, color: 'rgba(17,18,20,0.4)', marginTop: space(2) },
 });

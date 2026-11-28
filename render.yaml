@@ -54,5 +54,9 @@ services:
         value: https://trillion-api.onrender.com
       - key: AGENT_ENABLE_CODE
         value: "false"
+      # CORS_ORIGINS stays empty on purpose: the only client right now is the native
+      # mobile app, which does not send Origin headers, so no browser origin needs
+      # allowing. When a browser (web) client exists, set this in the Render dashboard
+      # to a comma-separated list of that client's exact origins (never "*").
       - key: CORS_ORIGINS
         value: ""

@@ -68,7 +68,12 @@ export function openAiCompatible(
       }
       for await (const data of readSse(res)) {
         if (data === '[DONE]') return;
-        const json = JSON.parse(data);
+        let json: any;
+        try {
+          json = JSON.parse(data);
+        } catch {
+          continue; // malformed SSE line: skip it instead of killing the stream
+        }
         const text = json.choices?.[0]?.delta?.content;
         if (text) yield { type: 'delta', text };
         if (json.usage) {

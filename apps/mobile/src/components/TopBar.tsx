@@ -65,7 +65,7 @@ export function TopBar({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
               >
-                <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>{t.label}</Text>
+                <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1} maxFontSizeMultiplier={1.25}>{t.label}</Text>
               </Pressable>
             );
           })}
@@ -102,7 +102,7 @@ const s = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.6)',
     maxWidth: 260,
   },
-  tab: { height: 38, paddingHorizontal: 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center', minWidth: 62 },
+  tab: { height: 38, flex: 1, flexShrink: 1, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: colors.ink },
   tabText: { fontSize: 14, fontWeight: '500', color: 'rgba(17,18,20,0.55)' },
   tabTextOn: { color: '#FFFFFF', fontWeight: '600' },

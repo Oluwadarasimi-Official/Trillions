@@ -22,7 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Composer } from '../src/components/Composer';
 import { MessageView } from '../src/components/MessageView';
 import { TopBar } from '../src/components/TopBar';
-import { ArtifactCard, ConfirmCard, ErrorCard, PlanCard, ToolCard } from '../src/components/AgentCards';
+import { ArtifactCard, ConfirmCard, ErrorCard } from '../src/components/AgentCards';
 import { ConfirmSheet } from '../src/components/ConfirmSheet';
 import { ConnectCard } from '../src/components/ConnectCard';
 import { StatusPill } from '../src/components/StatusPill';
@@ -175,6 +175,8 @@ export default function Chat() {
       stopRef.current?.();
       if (rec.result) applyFinalText(rec.result);
       if (rec.status === 'failed') pushError(rec.error || 'The task failed.');
+      // Same cleanup as 'done': no persistent plan/tool cards.
+      setItems((m) => m.filter((i) => i.kind !== 'plan' && i.kind !== 'tool'));
       setPending(null);
       finish();
     },
@@ -201,21 +203,12 @@ export default function Chat() {
           if (ev.runId) r.id = ev.runId;
           break;
         case 'plan':
-          setItems((m) => {
-            const lastUser = m.map((i) => i.kind).lastIndexOf('user');
-            const idx = m.findIndex((i, k) => k > lastUser && i.kind === 'plan');
-            if (idx >= 0) return m.map((i, k) => (k === idx ? { ...(i as Extract<ChatItem, { kind: 'plan' }>), steps: ev.steps ?? [] } : i));
-            return [...m, mk({ kind: 'plan', steps: ev.steps ?? [] })];
-          });
+          // Deliberately NOT added to the thread: steps are a live status only.
+          // The StatusPill (via nextStatus above) shows the current step as a single
+          // brief bar; the full step list stays on the server in agent_steps.
           break;
         case 'step_status':
-          setItems((m) => {
-            const idx = m.map((i) => i.kind).lastIndexOf('plan');
-            if (idx < 0) return m;
-            const p = m[idx] as Extract<ChatItem, { kind: 'plan' }>;
-            const steps = p.steps.map((st, i) => (i === ev.index ? { ...st, status: ev.status } : st));
-            return m.map((i, k) => (k === idx ? { ...p, steps } : i));
-          });
+          // Same: step progress only drives the StatusPill, never a thread card.
           break;
         case 'delta':
           if (!ev.depth && ev.text) appendText(ev.text);
@@ -228,11 +221,11 @@ export default function Chat() {
             });
           break;
         case 'tool_call':
-          if (ev.name === 'react_to_message') break; // shown as the tapback, not a tool card
-          setItems((m) => [...m, mk({ kind: 'tool', id: ev.id, name: ev.name, args: ev.args ?? {}, status: 'running', depth: ev.depth ?? 0 })]);
+          // Deliberately NOT added to the thread: tool activity only drives the
+          // StatusPill as a single brief bar (see 'plan' above).
           break;
         case 'tool_result':
-          setItems((m) => m.map((i) => (i.kind === 'tool' && i.id === ev.id ? { ...i, status: ev.ok ? 'ok' : 'error', summary: ev.summary } : i)));
+          // No persistent tool card anymore; nothing to update.
           break;
         case 'artifact':
           setItems((m) => [...m, mk({ kind: 'artifact', name: ev.name, url: ev.url, mime: ev.mime, size: ev.size ?? 0 })]);
@@ -270,13 +263,16 @@ export default function Chat() {
           if (ev.scope) publish(ev.scope);
           break;
         case 'error':
-          pushError(ev.message || 'Something went wrong.');
+          pushError((ev.message || 'Something went wrong.') + (ev.details ? `\n${ev.details}` : ''));
           break;
         case 'done':
           if (replayText.current) {
             applyFinalText(replayText.current);
             replayText.current = '';
           }
+          // Drop any leftover plan/tool cards (e.g. from a re-attached run): steps
+          // live in the StatusPill while running and on the server afterwards.
+          setItems((m) => m.filter((i) => i.kind !== 'plan' && i.kind !== 'tool'));
           setPending(null);
           finish();
           break;
@@ -400,7 +396,7 @@ export default function Chat() {
         if (ev.type === 'delta' && ev.text) appendText(ev.text);
         if (ev.type === 'error') {
           gotDone = true;
-          pushError(ev.message || 'Something went wrong.');
+          pushError((ev.message || 'Something went wrong.') + (ev.details ? `\n${ev.details}` : ''));
           finish();
         }
         if (ev.type === 'done') {
@@ -558,9 +554,10 @@ export default function Chat() {
         if (!extractReaction(item.content).text.trim()) return null;
         return <MessageView m={{ role: 'assistant', content: item.content }} showMark={!!item.key && markKeys.has(item.key)} />;
       case 'plan':
-        return <PlanCard steps={item.steps} />;
       case 'tool':
-        return <ToolCard item={item} />;
+        // Plan/tool cards are no longer added to the thread (StatusPill only);
+        // any stale ones are filtered out on 'done'. Render nothing for them.
+        return null;
       case 'artifact':
         return <ArtifactCard item={item} />;
       case 'confirm':

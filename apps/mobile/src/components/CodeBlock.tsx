@@ -22,7 +22,7 @@ export async function copyText(text: string): Promise<boolean> {
 export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => timer.current && clearTimeout(timer.current), []);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const body = code.replace(/\n+$/, '');
   const copy = async () => {
     if (!(await copyText(body))) return;

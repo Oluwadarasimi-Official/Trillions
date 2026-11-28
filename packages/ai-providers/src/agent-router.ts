@@ -21,7 +21,7 @@ export type ToolTurnEvent =
   | { type: 'delta'; text: string }
   | { type: 'usage'; inputTokens: number; outputTokens: number }
   | { type: 'end'; text: string; toolCalls: ToolCall[]; finish: string }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string; details?: string };
 
 /**
  * One model turn with tools. Picks a tool-capable model, falls back to the next candidate only
@@ -36,6 +36,8 @@ export async function* routeToolTurn(req: ToolTurnRequest, pool: KeyPool): Async
     yield { type: 'error', message: 'No tool-capable model is available right now.' };
     return;
   }
+  // What each provider tried, for the final error event (see routeStream).
+  const attempts: { provider: ProviderId; model: string; status?: number; message: string }[] = [];
   for (const model of list) {
     const key = pool.acquire(model.provider);
     if (!key) continue;
@@ -72,7 +74,13 @@ export async function* routeToolTurn(req: ToolTurnRequest, pool: KeyPool): Async
       return;
     } catch (err) {
       const pe = err instanceof ProviderError ? err : undefined;
-      pool.reportFailure(model.provider, key, pe?.retryable ?? true);
+      pool.reportFailure(model.provider, key, pe?.retryable ?? true, pe?.status);
+      // Server-side log only: provider, model, HTTP status and a truncated message.
+      // Never the API key or the request/response body.
+      console.error(
+        `[trillion] provider failed provider=${model.provider} model=${model.id} status=${pe?.status ?? 'unknown'} retryable=${pe?.retryable ?? true} error=${(pe?.message ?? String(err)).slice(0, 200)}`,
+      );
+      attempts.push({ provider: model.provider, model: model.id, status: pe?.status, message: (pe?.message ?? String(err)).slice(0, 200) });
       if (req.signal?.aborted) {
         yield { type: 'error', message: 'Cancelled.' };
         return;
@@ -84,5 +92,8 @@ export async function* routeToolTurn(req: ToolTurnRequest, pool: KeyPool): Async
       // 400s on a model (e.g. malformed tool schema) fall through to the next candidate too.
     }
   }
-  yield { type: 'error', message: 'All providers are busy. Please try again shortly.' };
+  const details = attempts.length
+    ? attempts.map((a) => `${a.provider} (${a.model})${a.status ? ` ${a.status}` : ''}: ${a.message}`).join('\n')
+    : undefined;
+  yield { type: 'error', message: 'All providers are busy. Please try again shortly.', details };
 }

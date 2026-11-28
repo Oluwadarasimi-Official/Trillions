@@ -1,5 +1,5 @@
 import { Ref, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, space, type } from '../theme';
 
@@ -33,44 +33,58 @@ export function Composer({
   inputRef?: Ref<TextInput>;
 }) {
   const [own, setOwn] = useState('');
+  const [showAttach, setShowAttach] = useState(false);
   const text = value ?? own;
   const setText = onChangeValue ?? setOwn;
-  const [height, setHeight] = useState(LINE);
   const canSend = text.trim().length > 0;
 
   const send = () => {
     const t = text.trim();
     if (!t) return;
     setText('');
-    setHeight(LINE);
     onSend(t);
   };
 
-  const plus = () => {
-    const opts: { text: string; onPress?: () => void; style?: 'cancel' }[] = [
-      { text: 'Attach a file', onPress: () => Alert.alert('Attachments', 'Attaching files is coming soon.') },
-    ];
-    if (onToggleAgent) opts.push({ text: agentMode ? 'Turn agent mode off' : 'Turn agent mode on', onPress: onToggleAgent });
-    opts.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Add to message', undefined, opts);
-  };
+  // Hark-style attach card: Camera / Photos / Files. No attachment backend exists yet,
+  // so each option says so honestly instead of pretending to work.
+  const attachRow = (icon: keyof typeof Ionicons.glyphMap, label: string, onPress: () => void) => (
+    <Pressable onPress={onPress} style={({ pressed }) => [s.attachRow, pressed && s.pressed]}>
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <Text style={s.attachLabel}>{label}</Text>
+    </Pressable>
+  );
 
-  const inputH = Math.min(Math.max(LINE, height), LINE * MAX_LINES);
+  const plus = () => setShowAttach((v) => !v);
 
   return (
     <View style={s.outer}>
-      <View style={[s.pill, inputH > LINE + 2 && s.pillTall]}>
+      {showAttach && (
+        <View style={s.attachCard}>
+          {attachRow('camera-outline', 'Camera', () => { setShowAttach(false); Alert.alert('Camera', 'Attaching photos is coming soon.'); })}
+          {attachRow('image-outline', 'Photos', () => { setShowAttach(false); Alert.alert('Photos', 'Attaching photos is coming soon.'); })}
+          {attachRow('folder-outline', 'Files', () => { setShowAttach(false); Alert.alert('Files', 'Attaching files is coming soon.'); })}
+          {onToggleAgent && (
+            <Pressable
+              onPress={() => { setShowAttach(false); onToggleAgent(); }}
+              style={({ pressed }) => [s.attachRow, pressed && s.pressed]}
+            >
+              <Ionicons name="sparkles-outline" size={20} color={colors.text} />
+              <Text style={s.attachLabel}>{agentMode ? 'Turn agent mode off' : 'Turn agent mode on'}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      <View style={s.pill}>
         <TextInput
           ref={inputRef}
-          style={[s.input, { height: inputH + 16 }]}
+          style={[s.input, { minHeight: LINE + 16, maxHeight: LINE * MAX_LINES + 16 }]}
           placeholder={agentMode ? 'Give TRILLION a task' : placeholder}
           placeholderTextColor="rgba(17,18,20,0.45)"
           value={text}
           onChangeText={setText}
-          onContentSizeChange={(e) => Platform.OS !== 'web' && setHeight(e.nativeEvent.contentSize.height)}
           multiline
-          scrollEnabled={height > LINE * MAX_LINES}
-          textAlignVertical="center"
+          scrollEnabled
+          maxFontSizeMultiplier={1.25}
         />
         <View style={s.actions}>
           {agentMode && <View style={s.agentDot} accessibilityLabel="Agent mode on" />}
@@ -113,12 +127,29 @@ const s = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
   },
-  pillTall: { borderRadius: 24 },
   input: { flex: 1, ...type.body, fontSize: 16, lineHeight: LINE, color: colors.text, paddingVertical: 8, marginBottom: 3 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 52 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
   send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
   stopSquare: { width: 12, height: 12, borderRadius: 3, backgroundColor: '#fff' },
   agentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success, marginRight: 4 },
+  attachCard: {
+    marginBottom: space(1),
+    marginLeft: space(0.5),
+    alignSelf: 'flex-start',
+    minWidth: 220,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: 'rgba(255,255,255,0.8)',
+    paddingVertical: 6,
+    shadowColor: '#1B2A44',
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  attachRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.25) },
+  attachLabel: { ...type.body, fontSize: 15, fontWeight: '500', color: colors.text },
   pressed: { opacity: 0.55 },
 });

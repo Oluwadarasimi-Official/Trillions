@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, Stack, useRootNavigationState, useSegments } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, Text, TextInput } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,6 +12,11 @@ import { hasOnboarded, onOnboarded } from '../src/lib/storage';
 import { colors } from '../src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Cap OS font scaling so text never overflows its containers (tabs, pills, cards)
+// when the user has a large system font size. Individual components may still opt out.
+(Text as any).defaultProps = { ...(Text as any).defaultProps, maxFontSizeMultiplier: 1.25 };
+(TextInput as any).defaultProps = { ...(TextInput as any).defaultProps, maxFontSizeMultiplier: 1.25 };
 
 const PUBLIC = new Set(['auth', 'auth-callback']);
 type Onboard = 'unknown' | 'yes' | 'no';

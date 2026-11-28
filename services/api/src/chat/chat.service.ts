@@ -19,6 +19,19 @@ export class ChatService {
 
     let conversationId = req.conversationId;
     if (!conversationId) {
+      // A project id, when given, must belong to the caller too.
+      if (req.projectId) {
+        const { data: ownedProject } = await db
+          .from('projects')
+          .select('id')
+          .eq('id', req.projectId)
+          .eq('owner_id', user.id)
+          .maybeSingle();
+        if (!ownedProject) {
+          yield { type: 'error', message: 'Project not found.' };
+          return;
+        }
+      }
       const title = req.messages[req.messages.length - 1].content.slice(0, 60);
       const { data, error } = await db
         .from('conversations')
@@ -30,6 +43,18 @@ export class ChatService {
         return;
       }
       conversationId = data.id as string;
+    } else {
+      // Never write into someone else's conversation (same check as the agent path).
+      const { data: owned } = await db
+        .from('conversations')
+        .select('id')
+        .eq('id', conversationId)
+        .eq('owner_id', user.id)
+        .maybeSingle();
+      if (!owned) {
+        yield { type: 'error', message: 'Conversation not found.' };
+        return;
+      }
     }
 
     const last = req.messages[req.messages.length - 1];
