@@ -43,6 +43,9 @@ export async function* routeStream(req: RouteRequest, pool: KeyPool): AsyncGener
     yield { type: 'error', message: 'No enabled model is available right now.' };
     return;
   }
+  // What each provider tried, for the final error event: the client shows the last
+  // error per provider so a dead key is visible instead of a generic "all busy".
+  const attempts: { provider: ProviderId; model: string; status?: number; message: string }[] = [];
   for (const model of list) {
     const key = pool.acquire(model.provider);
     if (!key) continue;
@@ -63,7 +66,13 @@ export async function* routeStream(req: RouteRequest, pool: KeyPool): AsyncGener
       return;
     } catch (err) {
       const pe = err instanceof ProviderError ? err : undefined;
-      pool.reportFailure(model.provider, key, pe?.retryable ?? true);
+      pool.reportFailure(model.provider, key, pe?.retryable ?? true, pe?.status);
+      // Server-side log only: provider, model, HTTP status and a truncated message.
+      // Never the API key or the request/response body.
+      console.error(
+        `[trillion] provider failed provider=${model.provider} model=${model.id} status=${pe?.status ?? 'unknown'} retryable=${pe?.retryable ?? true} error=${(pe?.message ?? String(err)).slice(0, 200)}`,
+      );
+      attempts.push({ provider: model.provider, model: model.id, status: pe?.status, message: (pe?.message ?? String(err)).slice(0, 200) });
       // Never switch models mid-answer; only fall back if nothing was streamed yet.
       if (started || req.signal?.aborted) {
         yield { type: 'error', message: 'The response was interrupted.' };
@@ -71,5 +80,8 @@ export async function* routeStream(req: RouteRequest, pool: KeyPool): AsyncGener
       }
     }
   }
-  yield { type: 'error', message: 'All providers are busy. Please try again shortly.' };
+  const details = attempts.length
+    ? attempts.map((a) => `${a.provider} (${a.model})${a.status ? ` ${a.status}` : ''}: ${a.message}`).join('\n')
+    : undefined;
+  yield { type: 'error', message: 'All providers are busy. Please try again shortly.', details };
 }

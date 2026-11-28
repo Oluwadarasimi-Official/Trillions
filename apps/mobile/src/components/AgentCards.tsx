@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, LayoutAnimation, Linking, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native';
+import { ActivityIndicator, Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { argHint, ChatItem, PlanStep, toolLabel } from '../lib/agent';
 import { colors, radius, space, type } from '../theme';
@@ -29,7 +34,7 @@ export function PlanCard({ steps }: { steps: PlanStep[] }) {
     <View style={s.card}>
       <Pressable onPress={() => toggle(setOpen)} style={s.head} hitSlop={4}>
         <Dot status={allDone ? 'ok' : running ? 'running' : 'pending'} />
-        <Text style={s.label} numberOfLines={1}>{allDone ? 'Plan complete' : running ? running.title : 'Plan'}</Text>
+        <Text style={s.label} numberOfLines={2}>{allDone ? 'Plan complete' : running ? running.title : 'Plan'}</Text>
         <Text style={s.meta}>{done}/{steps.length}</Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color={colors.textFaint} />
       </Pressable>
@@ -67,17 +72,69 @@ export function ToolCard({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }
   );
 }
 
+/**
+ * Artifact card. HTML artifacts open in an in-app WebView viewer (never in the
+ * external browser, and the raw storage URL is never shown as text — the old
+ * Linking.openURL path sent users to a Supabase storage URL that looked like
+ * the Supabase dashboard). Other files open in the in-app browser. The viewer
+ * has a Download button that saves the file and opens the share sheet.
+ */
 export function ArtifactCard({ item }: { item: Extract<ChatItem, { kind: 'artifact' }> }) {
   const ext = item.name.split('.').pop()?.toUpperCase() ?? 'FILE';
+  const isHtml = /\.html?$/i.test(item.name) || item.mime.startsWith('text/html');
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const open = () => {
+    if (!item.url) return;
+    if (isHtml) setViewerOpen(true);
+    else WebBrowser.openBrowserAsync(item.url).catch(() => {});
+  };
+
+  const download = async () => {
+    if (!item.url || downloading) return;
+    setDownloading(true);
+    try {
+      const dir = FileSystem.cacheDirectory;
+      if (!dir) throw new Error('No local storage available.');
+      const target = `${dir}${item.name.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+      const res = await FileSystem.downloadAsync(item.url, target);
+      if (res.status !== 200) throw new Error(`Download failed (${res.status}).`);
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(res.uri);
+      else Alert.alert('Saved', `File saved to ${res.uri}`);
+    } catch (e) {
+      Alert.alert('Download failed', (e as Error).message || 'Could not download this file.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
-    <Pressable style={({ pressed }) => [s.card, s.artifact, pressed && s.pressed]} onPress={() => item.url && Linking.openURL(item.url).catch(() => {})}>
-      <View style={s.fileIcon}><Text style={s.fileExt}>{ext.slice(0, 4)}</Text></View>
-      <View style={s.flex}>
-        <Text style={s.label} numberOfLines={1}>{item.name}</Text>
-        <Text style={s.meta}>{(item.size / 1024).toFixed(1)} KB</Text>
-      </View>
-      <Ionicons name="open-outline" size={17} color={colors.accentDark} />
-    </Pressable>
+    <>
+      <Pressable style={({ pressed }) => [s.card, s.artifact, pressed && s.pressed]} onPress={open}>
+        <View style={s.fileIcon}><Text style={s.fileExt}>{ext.slice(0, 4)}</Text></View>
+        <View style={s.flex}>
+          <Text style={s.label} numberOfLines={1}>{item.name}</Text>
+          <Text style={s.meta}>{(item.size / 1024).toFixed(1)} KB{isHtml ? ' · Tap to preview' : ''}</Text>
+        </View>
+        <Ionicons name={isHtml ? 'eye-outline' : 'open-outline'} size={17} color={colors.accentDark} />
+      </Pressable>
+      <Modal visible={viewerOpen} animationType="slide" onRequestClose={() => setViewerOpen(false)}>
+        <SafeAreaView style={s.viewerSafe} edges={['top', 'bottom']}>
+          <View style={s.viewerHead}>
+            <Pressable onPress={() => setViewerOpen(false)} hitSlop={8} accessibilityLabel="Close preview" style={({ pressed }) => pressed && s.pressed}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </Pressable>
+            <Text style={s.viewerTitle} numberOfLines={1}>{item.name}</Text>
+            <Pressable onPress={download} disabled={downloading} hitSlop={8} accessibilityLabel="Download file" style={({ pressed }) => [s.downloadBtn, pressed && s.pressed]}>
+              {downloading ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="download-outline" size={20} color={colors.text} />}
+              <Text style={s.downloadText}>Download</Text>
+            </Pressable>
+          </View>
+          <WebView source={{ uri: item.url }} style={s.viewerWeb} originWhitelist={['https://*']} />
+        </SafeAreaView>
+      </Modal>
+    </>
   );
 }
 
@@ -136,6 +193,12 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 4 },
   spinner: { transform: [{ scale: 0.7 }], width: 16, height: 16 },
   artifact: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  viewerSafe: { flex: 1, backgroundColor: '#fff' },
+  viewerHead: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1.5), paddingVertical: space(1) },
+  viewerTitle: { flex: 1, ...type.secondary, fontSize: 15, color: colors.text, fontWeight: '600' },
+  viewerWeb: { flex: 1 },
+  downloadBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space(1), paddingVertical: 6 },
+  downloadText: { ...type.caption, color: colors.text, fontWeight: '600' },
   fileIcon: { width: 34, height: 40, borderRadius: 8, backgroundColor: '#EEF1F5', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   fileExt: { color: colors.text, fontSize: 10, fontWeight: '700' },
   retry: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: space(1.5), paddingVertical: 7 },

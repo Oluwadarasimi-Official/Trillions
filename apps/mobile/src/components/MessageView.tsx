@@ -106,7 +106,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.45)',
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: 'rgba(255,255,255,0.65)',
-    borderRadius: radius.bubble,
+    borderRadius: radius.pill, // Hark-style: short user messages read as a circular pill
     paddingVertical: space(1.25),
     paddingHorizontal: space(2),
   },

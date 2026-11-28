@@ -71,13 +71,19 @@ export default function ProjectDetail() {
 
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <BackHeader
-        title={project?.title ?? 'Project'}
+        title=""
         right={
           <Pressable onPress={archive} hitSlop={10} style={s.iconBtn} accessibilityLabel="Archive project">
             <Ionicons name="archive-outline" size={19} color={colors.textMuted} />
           </Pressable>
         }
       />
+      {/* Hark-style centered title pill, e.g. "Untitled Project". */}
+      <View style={s.titlePillWrap}>
+        <View style={s.titlePill}>
+          <Text style={s.titlePillText} numberOfLines={1}>{project?.title ?? 'Project'}</Text>
+        </View>
+      </View>
       {project === undefined ? (
         <ListSkeleton rows={4} />
       ) : (
@@ -119,6 +125,9 @@ export default function ProjectDetail() {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  titlePillWrap: { alignItems: 'center', paddingTop: space(0.5), paddingBottom: space(1) },
+  titlePill: { maxWidth: '85%', paddingHorizontal: space(2), paddingVertical: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.glassLine },
+  titlePillText: { fontSize: 15, fontWeight: '600', color: colors.text },
   header: { paddingHorizontal: space(2), paddingTop: space(2.5) },
   bigIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space(1.5) },
   h1: { ...type.display, color: colors.text },

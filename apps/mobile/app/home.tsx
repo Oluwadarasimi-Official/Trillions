@@ -6,6 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { TopBar } from '../src/components/TopBar';
 import { Glass, GlassBackdrop } from '../src/components/Glass';
 import { Sheet } from '../src/components/Sheet';
+import { StatusPanel } from '../src/components/StatusPanel';
+import { WeatherPanel } from '../src/components/WeatherPanel';
 import { SkeletonBlock } from '../src/components/Skeleton';
 import { apiFetch } from '../src/lib/api';
 import { Conversation, greeting, latestMemories, listConversations, memoryCount, relativeTime } from '../src/lib/conversations';
@@ -25,7 +27,7 @@ type Data = {
 };
 type Errors = Partial<Record<PanelId, string>>;
 
-/** Home: glanceable glass panels over a soft emerald gradient. */
+/** Home: glanceable glass panels over the sky backdrop (Hark-style). */
 export default function Home() {
   const { session } = useSession();
   const me = userInfo(session?.user);
@@ -126,6 +128,18 @@ export default function Home() {
             )}
           </Glass>
         );
+      case 'status':
+        return (
+          <Glass key={id} style={s.full}>
+            <StatusPanel />
+          </Glass>
+        );
+      case 'weather':
+        return (
+          <Glass key={id} style={s.full}>
+            <WeatherPanel />
+          </Glass>
+        );
       case 'schedules':
         return (
           <Glass key={id} style={s.half}>
@@ -202,7 +216,13 @@ export default function Home() {
               <Text style={s.bodyText}>No panels yet. Tap + to add some.</Text>
             </Glass>
           ) : (
-            <View style={s.grid}>{panels.map(render)}</View>
+            <>
+              <View style={s.grid}>{panels.map(render)}</View>
+              <Pressable onPress={() => setPicker(true)} style={({ pressed }) => [s.createPanel, pressed && s.pressed]}>
+                <Ionicons name="add" size={18} color={colors.text} />
+                <Text style={s.createPanelText}>Create a new panel</Text>
+              </Pressable>
+            </>
           )}
         </ScrollView>
         <Sheet visible={picker} onClose={() => setPicker(false)} title="Panels">
@@ -287,4 +307,6 @@ const s = StyleSheet.create({
   listMeta: { ...type.caption, color: colors.textFaint },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingVertical: space(1.25), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   pickTitle: { ...type.secondary, color: colors.text, fontWeight: '500' },
+  createPanel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: space(1.5), height: 52, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.glassLine },
+  createPanelText: { ...type.secondary, color: colors.text, fontWeight: '600' },
 });

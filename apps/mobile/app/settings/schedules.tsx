@@ -177,10 +177,10 @@ export default function Schedules() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.ink} colors={[colors.ink]} />}
             ListHeaderComponent={list.length ? <Text style={s.lead}>Tasks TRILLION runs for you in the background. Unattended runs never take actions that need your approval.</Text> : null}
             ListEmptyComponent={
+              // Hark-style empty state: centred bold title, grey subtext, no icon.
               <View style={s.empty}>
-                <Ionicons name={error ? 'cloud-offline-outline' : 'time-outline'} size={28} color={colors.textFaint} />
                 <Text style={s.emptyTitle}>{error ? 'Couldn’t load tasks' : 'No scheduled tasks'}</Text>
-                <Text style={s.emptySub}>{error ?? 'Ask TRILLION in Agent mode, e.g. “every morning at 8, check my CI and summarise failures”.'}</Text>
+                <Text style={s.emptySub}>{error ?? 'Tasks you schedule with TRILLION will appear here.'}</Text>
               </View>
             }
           />
@@ -204,6 +204,6 @@ const s = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space(4), gap: space(0.75) },
-  emptyTitle: { ...type.title, fontSize: 16, color: colors.text },
+  emptyTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: colors.text, textAlign: 'center' },
   emptySub: { ...type.secondary, color: colors.textMuted, textAlign: 'center' },
 });

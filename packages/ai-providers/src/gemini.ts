@@ -31,7 +31,12 @@ export const gemini: ProviderAdapter = {
     }
     let usage: StreamChunk | undefined;
     for await (const data of readSse(res)) {
-      const json = JSON.parse(data);
+      let json: any;
+      try {
+        json = JSON.parse(data);
+      } catch {
+        continue; // malformed SSE line: skip it instead of killing the stream
+      }
       const text = json.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('');
       if (text) yield { type: 'delta', text };
       if (json.usageMetadata) {

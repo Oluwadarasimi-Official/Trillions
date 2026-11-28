@@ -50,9 +50,19 @@ export default function Projects() {
           )}
           ListEmptyComponent={
             <View style={s.empty}>
-              <Ionicons name={error ? 'cloud-offline-outline' : 'folder-open-outline'} size={28} color={colors.textFaint} />
-              <Text style={s.emptyTitle}>{error ? 'Couldn\u2019t load projects' : 'No projects yet'}</Text>
-              <Text style={s.emptySub}>{error ?? 'Group related chats into a project to keep work in one place.'}</Text>
+              {error ? (
+                <>
+                  <Ionicons name="cloud-offline-outline" size={28} color={colors.textFaint} />
+                  <Text style={s.emptyTitle}>Couldn’t load projects</Text>
+                  <Text style={s.emptySub}>{error}</Text>
+                </>
+              ) : (
+                // Hark-style empty state: big bold sentence, tap the + circle to start.
+                <Text style={s.emptyBig}>
+                  projects, are a space to organise your long horizon tasks and experiences. click{' '}
+                  <Text onPress={() => setCreating(true)} style={s.emptyPlus}>⊕</Text> to start a fresh project.
+                </Text>
+              )}
             </View>
           }
         />
@@ -119,6 +129,8 @@ const s = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space(4), gap: space(0.75) },
   emptyTitle: { ...type.title, fontSize: 16, color: colors.text },
   emptySub: { ...type.secondary, color: colors.textMuted, textAlign: 'center' },
+  emptyBig: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4, color: colors.text },
+  emptyPlus: { color: colors.textMuted },
   input: { ...type.body, color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space(1.5), height: 48, marginBottom: space(1.25), backgroundColor: 'rgba(255,255,255,0.9)' },
   multiline: { height: 96, paddingTop: space(1.25) },
   err: { ...type.caption, color: colors.danger, marginBottom: space(1) },

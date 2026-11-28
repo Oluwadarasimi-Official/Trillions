@@ -55,7 +55,7 @@ export function SummarySheet({
   const [copied, setCopied] = useState(false);
   const toast = useRef(new Animated.Value(0)).current;
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => toastTimer.current && clearTimeout(toastTimer.current), []);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   // Card content width (sheet padding + card padding), for table columns.
   const rules = useMemo(() => markdownRules(Math.min(width - space(3), 720) - space(5.5)), [width]);
   const [last, setLast] = useState<Summary | null>(summary);

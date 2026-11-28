@@ -4,11 +4,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlassBackdrop } from '../../src/components/Glass';
 import { Avatar } from '../../src/components/Avatar';
 import { BackHeader } from '../../src/components/TopBar';
-import { Row, Section } from '../../src/components/SettingsUI';
 import { userInfo, useSession } from '../../src/lib/session';
 import { supabase } from '../../src/lib/supabase';
-import { colors, radius, space, type } from '../../src/theme';
+import { colors, space, type } from '../../src/theme';
 
+/**
+ * Profile — Hark-style grouped label/value cards (grey label left, bold value right).
+ * Only fields TRILLION actually stores are shown: name, email, sign-in method,
+ * member since. Nickname / birthday / phone / home / work / interests / pets are
+ * not part of TRILLION's profile, so they are not invented here.
+ */
 export default function Profile() {
   const { session } = useSession();
   const u = userInfo(session?.user);
@@ -40,21 +45,32 @@ export default function Profile() {
             <Text style={s.name}>{u.name || 'Your account'}</Text>
             <Text style={s.email}>{u.email}</Text>
           </View>
+
           <Text style={s.label}>Display name</Text>
           <TextInput style={s.input} value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={colors.textFaint} maxLength={60} />
           {msg && <Text style={[s.msg, msg.ok && { color: colors.accentDark }]}>{msg.text}</Text>}
           <Pressable onPress={save} disabled={!dirty || busy} style={({ pressed }) => [s.primary, (!dirty || busy || pressed) && s.dim]}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>Save</Text>}
           </Pressable>
-          <Section title="Account">
-            <Row icon="mail-outline" label="Email" value={u.email} />
-            <Row icon="key-outline" label="Sign-in method" value={u.providers.map((p) => p[0].toUpperCase() + p.slice(1)).join(', ')} />
-            <Row icon="calendar-outline" label="Member since" value={since} last />
-          </Section>
+
+          <View style={s.group}>
+            <Field label="Email" value={u.email} />
+            <Field label="Sign-in method" value={u.providers.map((p) => p[0].toUpperCase() + p.slice(1)).join(', ')} />
+            <Field label="Member since" value={since} last />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
     </GlassBackdrop>
+  );
+}
+
+function Field({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={[s.field, !last && s.divider]}>
+      <Text style={s.fieldLabel}>{label}</Text>
+      <Text style={s.fieldValue} numberOfLines={2}>{value}</Text>
+    </View>
   );
 }
 
@@ -65,9 +81,14 @@ const s = StyleSheet.create({
   name: { ...type.title, fontSize: 19, color: colors.text, marginTop: space(1) },
   email: { ...type.caption, color: colors.textMuted },
   label: { ...type.caption, color: colors.textMuted, marginTop: space(2), marginBottom: 6 },
-  input: { ...type.body, height: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space(1.5), color: colors.text },
+  input: { ...type.body, height: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: space(1.5), color: colors.text, backgroundColor: 'rgba(255,255,255,0.9)' },
   msg: { ...type.caption, color: colors.danger, marginTop: space(1) },
-  primary: { height: 46, borderRadius: radius.md, backgroundColor: colors.accentDark, alignItems: 'center', justifyContent: 'center', marginTop: space(1.5) },
+  primary: { height: 46, borderRadius: 999, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', marginTop: space(1.5) },
   primaryText: { ...type.secondary, color: '#fff', fontWeight: '600' },
   dim: { opacity: 0.5 },
+  group: { marginTop: space(2.5), borderRadius: 26, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.glassLine, overflow: 'hidden' },
+  field: { flexDirection: 'row', alignItems: 'center', gap: space(2), minHeight: 58, paddingHorizontal: space(2), paddingVertical: space(1.25) },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(17,18,20,0.09)' },
+  fieldLabel: { ...type.secondary, color: colors.textMuted },
+  fieldValue: { flex: 1, ...type.secondary, color: colors.text, fontWeight: '600', textAlign: 'right' },
 });

@@ -31,7 +31,7 @@ export type StreamEvent =
   | { type: 'meta'; conversationId: string; model: string; provider: string }
   | { type: 'delta'; text: string }
   | { type: 'usage'; inputTokens: number; outputTokens: number }
-  | { type: 'error'; message: string }
+  | { type: 'error'; message: string; details?: string }
   | { type: 'done' };
 
 // ---- Agent harness ------------------------------------------------------------
@@ -102,7 +102,7 @@ export type AgentEvent = { seq?: number; depth?: number } & (
   | { type: 'usage'; inputTokens: number; outputTokens: number }
   /** The agent reacted to the user's latest message with a tapback emoji (also persisted as a marker in the reply). */
   | { type: 'reaction'; emoji: string }
-  | { type: 'error'; message: string }
+  | { type: 'error'; message: string; details?: string }
   | { type: 'done'; status: RunStatus }
 );
 

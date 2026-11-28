@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type PanelId = 'welcome' | 'recent' | 'schedules' | 'accounts' | 'memory';
+export type PanelId = 'welcome' | 'recent' | 'schedules' | 'accounts' | 'memory' | 'status' | 'weather';
 export const ALL_PANELS: { id: PanelId; label: string; description: string; span: 1 | 2 }[] = [
   { id: 'welcome', label: 'Welcome', description: 'Greeting and today\u2019s date', span: 2 },
   { id: 'recent', label: 'Recent chats', description: 'Your latest conversations', span: 2 },
+  { id: 'status', label: 'TRILLION Status', description: 'API health and app build', span: 2 },
+  { id: 'weather', label: 'Weather', description: 'Where you are, right now', span: 2 },
   { id: 'schedules', label: 'Scheduled tasks', description: 'What TRILLION runs for you', span: 1 },
   { id: 'accounts', label: 'Connected accounts', description: 'Which accounts the agent can use', span: 1 },
   { id: 'memory', label: 'What TRILLION knows', description: 'Saved memories', span: 2 },

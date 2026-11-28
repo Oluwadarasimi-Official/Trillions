@@ -37,7 +37,7 @@ export function StatusPill({ text }: { text?: string | null }) {
   return (
     <View style={s.row} accessibilityRole="text" accessibilityLabel={label} accessibilityLiveRegion="polite">
       <View style={s.pill}>
-        <Animated.Text style={[s.text, { opacity: Animated.multiply(pulse, fade) }]} numberOfLines={1}>
+        <Animated.Text style={[s.text, { opacity: Animated.multiply(pulse, fade) }]} numberOfLines={2}>
           {shown}
         </Animated.Text>
       </View>

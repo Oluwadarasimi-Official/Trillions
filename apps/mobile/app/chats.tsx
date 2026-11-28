@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlassBackdrop } from '../src/components/Glass';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BackHeader } from '../src/components/TopBar';
 import { ListSkeleton } from '../src/components/Skeleton';
@@ -74,32 +74,38 @@ export default function Chats() {
 
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <BackHeader title="All chats" />
+      {/* Hark-style search: centred label, big rounded field, X circle to clear / go back. */}
+      <Text style={s.searchLabel}>Search your chat and projects</Text>
       <View style={s.head}>
         <View style={s.search}>
-          <Ionicons name="search-outline" size={16} color={colors.textFaint} />
+          <Ionicons name="search-outline" size={18} color={colors.textFaint} />
           <TextInput
             ref={searchRef}
             style={s.searchInput}
-            placeholder="Search conversations"
+            placeholder="Search"
             placeholderTextColor={colors.textFaint}
             value={q}
             onChangeText={setQ}
             returnKeyType="search"
             autoCorrect={false}
           />
-          {!!q && (
-            <Pressable onPress={() => setQ('')} hitSlop={8}>
-              <Ionicons name="close-circle" size={16} color={colors.textFaint} />
-            </Pressable>
-          )}
+          <Pressable
+            onPress={() => (q ? setQ('') : router.back())}
+            hitSlop={8}
+            accessibilityLabel={q ? 'Clear search' : 'Close search'}
+          >
+            <Ionicons name="close-circle" size={20} color={colors.textFaint} />
+          </Pressable>
         </View>
+      </View>
+
+      <View style={s.sectionRow}>
+        <Text style={s.section}>Recent</Text>
         <Pressable style={({ pressed }) => [s.newBtn, pressed && s.pressed]} onPress={() => openConversation(null)}>
-          <Ionicons name="create-outline" size={17} color="#fff" />
+          <Ionicons name="create-outline" size={15} color="#fff" />
           <Text style={s.newText}>New chat</Text>
         </Pressable>
       </View>
-
-      <Text style={s.section}>Recent</Text>
       {list === null ? (
         <ListSkeleton rows={7} />
       ) : (
@@ -136,13 +142,15 @@ export default function Chats() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1.5), paddingBottom: space(1) },
-  search: { flex: 1, height: 40, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(1.25), borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  searchInput: { flex: 1, ...type.secondary, color: colors.text, paddingVertical: 0 },
-  newBtn: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space(1.5), borderRadius: radius.md, backgroundColor: colors.accentDark },
-  newText: { ...type.secondary, color: '#fff', fontWeight: '500' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2), paddingTop: space(1), paddingBottom: space(1) },
+  searchLabel: { ...type.secondary, color: colors.textMuted, textAlign: 'center', marginTop: space(1) },
+  search: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingHorizontal: space(2), borderRadius: 999, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.glassLine, backgroundColor: colors.card },
+  searchInput: { flex: 1, ...type.body, color: colors.text, paddingVertical: 0 },
+  newBtn: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space(1.5), borderRadius: 999, backgroundColor: colors.accentDark },
+  newText: { ...type.caption, color: '#fff', fontWeight: '600' },
   pressed: { opacity: 0.7 },
-  section: { ...type.micro, color: colors.textFaint, textTransform: 'uppercase', paddingHorizontal: space(2), marginTop: space(1.5), marginBottom: space(0.5) },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space(2), marginTop: space(1.5), marginBottom: space(0.5) },
+  section: { ...type.micro, color: colors.textFaint, textTransform: 'uppercase' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space(1.5), paddingHorizontal: space(2), paddingVertical: space(1.75), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rowPressed: { backgroundColor: colors.surface },
   rowTitle: { flex: 1, ...type.body, fontSize: 15, color: colors.text },
